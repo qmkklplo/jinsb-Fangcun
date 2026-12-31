@@ -1,0 +1,26 @@
+{
+  "name": "Jond_ie · 简体中文（非官方）",
+  "packages": [
+    {
+      "name": "Bounce It! · 应用回弹",
+      "id": "com.johndie.bounceit",
+      "version": "1.0.1"
+    },
+    {
+      "name": "FaceSkip · 免上滑解锁",
+      "id": "com.johndie.faceskip",
+      "version": "1.0.0"
+    },
+    {
+      "name": "PullOver Pro · 侧边小窗",
+      "id": "com.johndie.pulloverpro",
+      "version": "1.0.23",
+      "only": "bar"
+    },
+    {
+      "name": "Triggr Lite · 按键自定义",
+      "id": "com.johndie.triggrlite",
+      "version": "1.0.6"
+    }
+  ]
+}

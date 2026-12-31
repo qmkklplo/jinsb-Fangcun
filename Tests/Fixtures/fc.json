@@ -1,0 +1,37 @@
+{
+  "name": "方寸之间",
+  "packages": [
+    {
+      "name": "网速对齐 · NetHUD",
+      "id": "ui.nethud.align",
+      "version": "0.1.0"
+    },
+    {
+      "name": "轻叩 · 双击桌面锁屏",
+      "id": "ui.taplock.home",
+      "version": "0.1.0"
+    },
+    {
+      "name": "轻启 · 上滑与侧栏",
+      "id": "ui.mini.quick",
+      "version": "0.5.5",
+      "only": "bar"
+    },
+    {
+      "name": "轻贴 · ChatGPT 粘贴菜单",
+      "id": "ui.chatgpt.lightpaste",
+      "version": "0.1.0",
+      "app": "com.openai.chat"
+    },
+    {
+      "name": "轻隐 · 粘贴横幅",
+      "id": "ui.quietpaste.banner",
+      "version": "0.1.1"
+    },
+    {
+      "name": "晴时 · 锁屏时钟",
+      "id": "ui.qingshi.clock",
+      "version": "0.1.2"
+    }
+  ]
+}

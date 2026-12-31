@@ -1,0 +1,97 @@
+name: 方寸 · 快捷指令只读测试
+on:
+  push:
+    branches: [feature/check-updates]
+    paths:
+      - 'jinsb/CheckPluginUpdates.swift'
+      - 'Tests/Run.swift'
+      - 'Tests/Fixtures/fc.json'
+      - 'Tests/Fixtures/zh.json'
+      - '.github/workflows/check-plugin-updates.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: two-source-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 检查 Swift、版本比对和两个索引
+    if: github.ref == 'refs/heads/feature/check-updates'
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - name: 仅读取检查器和测试样例
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /jinsb/CheckPluginUpdates.swift
+            /Tests/Run.swift
+            /Tests/Fixtures/fc.json
+            /Tests/Fixtures/zh.json
+
+      - name: 准备独立的 Swift 测试程序
+        id: build_tests
+        run: |
+          swiftc --version
+          swiftc -swift-version 5 -D TWO_SOURCE_TESTS -parse-as-library \
+            jinsb/CheckPluginUpdates.swift Tests/Run.swift -o "$RUNNER_TEMP/check-versions"
+
+      - name: 离线测试版本比对与来源过滤
+        id: offline
+        run: '"$RUNNER_TEMP/check-versions"'
+
+      - name: 验证方寸之间索引
+        id: fc
+        if: "!cancelled() && steps.build_tests.outcome == 'success'"
+        run: '"$RUNNER_TEMP/check-versions" --feed fc'
+
+      - name: 验证 Jond_ie 中文源索引
+        id: zh
+        if: "!cancelled() && steps.build_tests.outcome == 'success'"
+        run: '"$RUNNER_TEMP/check-versions" --feed zh'
+
+      - name: 对独立的 App Intent 做 iOS 类型检查
+        id: ios
+        if: "!cancelled()"
+        run: |
+          sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun --sdk iphoneos swiftc -swift-version 5 -target arm64-apple-ios26.0 \
+            -sdk "$sdk" -parse-as-library -typecheck jinsb/CheckPluginUpdates.swift
+
+      - name: 汇总测试结果
+        if: always()
+        env:
+          PROGRAM: ${{ steps.build_tests.outcome }}
+          OFFLINE: ${{ steps.offline.outcome }}
+          FC: ${{ steps.fc.outcome }}
+          ZH: ${{ steps.zh.outcome }}
+          IOS: ${{ steps.ios.outcome }}
+        run: |
+          result() {
+            case "$1" in
+              success) echo '通过' ;;
+              failure) echo '失败' ;;
+              cancelled) echo '已取消' ;;
+              *) echo '未运行' ;;
+            esac
+          }
+          {
+            echo '### 检查插件更新'
+            echo '| 项目 | 结果 |'
+            echo '| --- | --- |'
+            echo "| Swift 测试程序 | $(result "$PROGRAM") |"
+            echo "| 版本比对与来源过滤 | $(result "$OFFLINE") |"
+            echo "| 方寸之间 | $(result "$FC") |"
+            echo "| Jond_ie 中文源 | $(result "$ZH") |"
+            echo "| iOS 类型检查 | $(result "$IOS") |"
+            echo
+            echo '安装记录均为模拟数据。联网步骤只读取两个源的公开 JSON 索引。测试不打包 App，也不验证真机快捷指令注册。'
+          } >> "$GITHUB_STEP_SUMMARY"
